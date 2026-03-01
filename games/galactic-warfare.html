@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Galactic Warfare</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: 'Courier New', Courier, monospace;
+            overflow: hidden;
+        }
+
+        canvas {
+            background: #050510;
+            box-shadow: 0 0 30px rgba(157, 78, 221, 0.4);
+        }
+
+        #overlay {
+            position: absolute;
+            color: #fff;
+            text-align: center;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 50px;
+            color: #9d4edd;
+            text-shadow: 0 0 15px #9d4edd;
+        }
+
+        p {
+            font-size: 18px;
+            color: #adb5bd;
+        }
+
+        .score-board {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: #00f0ff;
+            font-size: 24px;
+            font-weight: bold;
+            z-index: 5;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="score-board">Score: <span id="scoreVal">0</span></div>
+    <div id="overlay">
+        <h1 id="title">GALACTIC WARFARE</h1>
+        <p id="subtitle">Click to Start.<br>Arrow Left/Right to Rotate, Up to Thrust, Space to Shoot.</p>
+    </div>
+    <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const overlay = document.getElementById('overlay');
+        const scoreVal = document.getElementById('scoreVal');
+
+        let isPlaying = false;
+        let score = 0;
+        let animationId;
+
+        const player = {
+            x: canvas.width / 2, y: canvas.height / 2,
+            radius: 15, angle: 0, rotationSpeed: 0.1,
+            speed: 0, maxSpeed: 6, friction: 0.98,
+            velocity: { x: 0, y: 0 },
+            color: '#00f0ff'
+        };
+
+        const keys = {};
+        let bullets = [];
+        let asteroids = [];
+        let particles = [];
+
+        window.addEventListener('keydown', e => { keys[e.code] = true; });
+        window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+        window.addEventListener('keydown', e => {
+            if (e.code === 'Space' && isPlaying) {
+                bullets.push({
+                    x: player.x + Math.cos(player.angle) * player.radius,
+                    y: player.y + Math.sin(player.angle) * player.radius,
+                    velocity: {
+                        x: Math.cos(player.angle) * 10,
+                        y: Math.sin(player.angle) * 10
+                    },
+                    radius: 3, life: 60
+                });
+            }
+        });
+
+        window.addEventListener('click', () => { if (!isPlaying) startGame(); });
+
+        function startGame() {
+            isPlaying = true;
+            score = 0;
+            scoreVal.innerText = score;
+            player.x = canvas.width / 2;
+            player.y = canvas.height / 2;
+            player.velocity = { x: 0, y: 0 };
+            bullets = [];
+            asteroids = [];
+            particles = [];
+            overlay.style.display = 'none';
+            for (let i = 0; i < 5; i++) spawnAsteroid();
+            if (animationId) cancelAnimationFrame(animationId);
+            animate();
+        }
+
+        function spawnAsteroid(x, y, radius) {
+            const isChild = !!radius;
+            const r = isChild ? radius : Math.random() * 30 + 20;
+            const ax = x || (Math.random() < 0.5 ? 0 - r : canvas.width + r);
+            const ay = y || Math.random() * canvas.height;
+
+            // Random polygon shape
+            const vertices = Math.floor(Math.random() * 5 + 5);
+            const offsets = [];
+            for (let i = 0; i < vertices; i++) {
+                offsets.push(Math.random() * 0.4 + 0.8);
+            }
+
+            asteroids.push({
+                x: ax, y: ay, radius: r, vertices, offsets,
+                velocity: {
+                    x: (Math.random() - 0.5) * (isChild ? 4 : 2),
+                    y: (Math.random() - 0.5) * (isChild ? 4 : 2)
+                },
+                angle: 0, rotationSpeed: (Math.random() - 0.5) * 0.1
+            });
+        }
+
+        function createParticles(x, y, color) {
+            for (let i = 0; i < 20; i++) {
+                particles.push({
+                    x, y, radius: Math.random() * 3, color, alpha: 1,
+                    velocity: { x: (Math.random() - 0.5) * 6, y: (Math.random() - 0.5) * 6 }
+                });
+            }
+        }
+
+        function gameOver() {
+            isPlaying = false;
+            overlay.style.display = 'block';
+            document.getElementById('title').innerText = 'GAME OVER';
+            document.getElementById('subtitle').innerText = 'Final Score: ' + score + '\nClick to Restart';
+        }
+
+        function animate() {
+            if (!isPlaying) return;
+            animationId = requestAnimationFrame(animate);
+            ctx.fillStyle = 'rgba(5, 5, 16, 0.4)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Player logic
+            if (keys['ArrowLeft']) player.angle -= player.rotationSpeed;
+            if (keys['ArrowRight']) player.angle += player.rotationSpeed;
+            if (keys['ArrowUp']) {
+                player.velocity.x += Math.cos(player.angle) * 0.2;
+                player.velocity.y += Math.sin(player.angle) * 0.2;
+
+                // Thruster particles
+                if (Math.random() < 0.3) {
+                    particles.push({
+                        x: player.x - Math.cos(player.angle) * player.radius,
+                        y: player.y - Math.sin(player.angle) * player.radius,
+                        radius: 2, color: '#ff9900', alpha: 1,
+                        velocity: { x: (Math.random() - 0.5) * 2 - Math.cos(player.angle) * 2, y: (Math.random() - 0.5) * 2 - Math.sin(player.angle) * 2 }
+                    });
+                }
+            }
+
+            player.velocity.x *= player.friction;
+            player.velocity.y *= player.friction;
+            player.x += player.velocity.x;
+            player.y += player.velocity.y;
+
+            // Screen wrap
+            if (player.x < 0) player.x = canvas.width;
+            if (player.x > canvas.width) player.x = 0;
+            if (player.y < 0) player.y = canvas.height;
+            if (player.y > canvas.height) player.y = 0;
+
+            // Draw Player
+            ctx.save();
+            ctx.translate(player.x, player.y);
+            ctx.rotate(player.angle);
+            ctx.strokeStyle = player.color;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(player.radius, 0);
+            ctx.lineTo(-player.radius, player.radius * 0.7);
+            ctx.lineTo(-player.radius * 0.5, 0);
+            ctx.lineTo(-player.radius, -player.radius * 0.7);
+            ctx.closePath();
+            ctx.stroke();
+            ctx.restore();
+
+            // Handle Particles
+            particles.forEach((p, i) => {
+                p.x += p.velocity.x; p.y += p.velocity.y; p.alpha -= 0.02;
+                if (p.alpha <= 0) particles.splice(i, 1);
+                else {
+                    ctx.save(); ctx.globalAlpha = p.alpha; ctx.fillStyle = p.color;
+                    ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+                }
+            });
+
+            // Handle Bullets
+            bullets.forEach((b, i) => {
+                b.x += b.velocity.x; b.y += b.velocity.y; b.life--;
+                if (b.life <= 0) bullets.splice(i, 1);
+                else {
+                    if (b.x < 0) b.x = canvas.width; if (b.x > canvas.width) b.x = 0;
+                    if (b.y < 0) b.y = canvas.height; if (b.y > canvas.height) b.y = 0;
+                    ctx.fillStyle = '#ccff00';
+                    ctx.beginPath(); ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2); ctx.fill();
+                }
+            });
+
+            // Handle Asteroids
+            if (asteroids.length < 5 && Math.random() < 0.01) spawnAsteroid();
+
+            asteroids.forEach((a, aIndex) => {
+                a.x += a.velocity.x; a.y += a.velocity.y; a.angle += a.rotationSpeed;
+                if (a.x < -a.radius) a.x = canvas.width + a.radius;
+                if (a.x > canvas.width + a.radius) a.x = -a.radius;
+                if (a.y < -a.radius) a.y = canvas.height + a.radius;
+                if (a.y > canvas.height + a.radius) a.y = -a.radius;
+
+                ctx.save();
+                ctx.translate(a.x, a.y);
+                ctx.rotate(a.angle);
+                ctx.strokeStyle = '#9d4edd';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                for (let j = 0; j < a.vertices; j++) {
+                    const ang = (j / a.vertices) * Math.PI * 2;
+                    const r = a.radius * a.offsets[j];
+                    if (j === 0) ctx.moveTo(Math.cos(ang) * r, Math.sin(ang) * r);
+                    else ctx.lineTo(Math.cos(ang) * r, Math.sin(ang) * r);
+                }
+                ctx.closePath();
+                ctx.stroke();
+                ctx.restore();
+
+                // Collision with player
+                const dist = Math.hypot(player.x - a.x, player.y - a.y);
+                if (dist < a.radius + player.radius * 0.5) {
+                    createParticles(player.x, player.y, player.color);
+                    gameOver();
+                }
+
+                // Collision with bullets
+                bullets.forEach((b, bIndex) => {
+                    if (Math.hypot(b.x - a.x, b.y - a.y) < a.radius + b.radius) {
+                        createParticles(a.x, a.y, '#9d4edd');
+                        score += 10;
+                        scoreVal.innerText = score;
+                        bullets.splice(bIndex, 1);
+                        asteroids.splice(aIndex, 1);
+                        if (a.radius > 20) {
+                            spawnAsteroid(a.x, a.y, a.radius / 2);
+                            spawnAsteroid(a.x, a.y, a.radius / 2);
+                        }
+                    }
+                });
+            });
+        }
+    </script>
+</body>
+
+</html>

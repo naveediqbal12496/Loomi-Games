@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super League</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+        }
+
+        canvas {
+            background: #228b22;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.5);
+            border: 4px solid #fff;
+        }
+
+        #overlay {
+            position: absolute;
+            color: #fff;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.8);
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 50px;
+            text-shadow: 0 0 10px #fff;
+        }
+
+        p {
+            font-size: 20px;
+            color: #ccc;
+        }
+
+        button {
+            background: #fff;
+            color: #000;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 30px;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+
+        button:hover {
+            background: #ccff00;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="overlay">
+        <h1 id="title">SUPER LEAGUE</h1>
+        <p id="subtitle">First to 5 Goals Wins. Mouse/Touch to move paddle.</p>
+        <button onclick="startGame()">Play Game</button>
+    </div>
+    <canvas id="gameCanvas" width="800" height="500"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const overlay = document.getElementById('overlay');
+        const title = document.getElementById('title');
+        const subtitle = document.getElementById('subtitle');
+
+        let isPlaying = false;
+        let animationId;
+
+        const ball = { x: canvas.width / 2, y: canvas.height / 2, radius: 10, speedX: 5, speedY: 5, color: '#fff' };
+        const paddleWidth = 10, paddleHeight = 100;
+        const player = { x: 20, y: canvas.height / 2 - paddleHeight / 2, score: 0, color: '#00f0ff' };
+        const ai = { x: canvas.width - 30, y: canvas.height / 2 - paddleHeight / 2, score: 0, color: '#ff0055', speed: 4.5 };
+
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const root = document.documentElement;
+            const mouseY = e.clientY - rect.top - root.scrollTop;
+            player.y = mouseY - paddleHeight / 2;
+        });
+
+        canvas.addEventListener('touchmove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const touchY = e.touches[0].clientY - rect.top;
+            player.y = touchY - paddleHeight / 2;
+            e.preventDefault();
+        }, { passive: false });
+
+        function startGame() {
+            isPlaying = true;
+            player.score = 0;
+            ai.score = 0;
+            overlay.style.display = 'none';
+            resetBall();
+            if (animationId) cancelAnimationFrame(animationId);
+            animate();
+        }
+
+        function resetBall() {
+            ball.x = canvas.width / 2;
+            ball.y = canvas.height / 2;
+            ball.speedX = (Math.random() > 0.5 ? 1 : -1) * 5;
+            ball.speedY = (Math.random() > 0.5 ? 1 : -1) * 5;
+        }
+
+        function gameOver(winner) {
+            isPlaying = false;
+            overlay.style.display = 'flex';
+            title.innerText = winner + ' WINS!';
+            subtitle.innerText = 'Score: ' + player.score + ' - ' + ai.score;
+        }
+
+        function drawField() {
+            ctx.fillStyle = '#228b22';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(canvas.width / 2, 0);
+            ctx.lineTo(canvas.width / 2, canvas.height);
+            ctx.stroke();
+
+            // Center circle
+            ctx.beginPath();
+            ctx.arc(canvas.width / 2, canvas.height / 2, 50, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Scores
+            ctx.fillStyle = '#fff';
+            ctx.font = '50px Arial';
+            ctx.fillText(player.score, canvas.width / 4, 60);
+            ctx.fillText(ai.score, 3 * canvas.width / 4, 60);
+        }
+
+        function animate() {
+            if (!isPlaying) return;
+            animationId = requestAnimationFrame(animate);
+
+            // Move AI
+            const aiCenter = ai.y + paddleHeight / 2;
+            if (aiCenter < ball.y - 10) {
+                ai.y += ai.speed;
+            } else if (aiCenter > ball.y + 10) {
+                ai.y -= ai.speed;
+            }
+
+            // Move Ball
+            ball.x += ball.speedX;
+            ball.y += ball.speedY;
+
+            // Top/Bottom Collision
+            if (ball.y - ball.radius < 0 || ball.y + ball.radius > canvas.height) {
+                ball.speedY = -ball.speedY;
+            }
+
+            // Paddle Collision Checking
+            if (ball.x - ball.radius < player.x + paddleWidth && ball.y > player.y && ball.y < player.y + paddleHeight && ball.speedX < 0) {
+                ball.speedX = -ball.speedX;
+                const deltaY = ball.y - (player.y + paddleHeight / 2);
+                ball.speedY = deltaY * 0.15;
+            }
+
+            if (ball.x + ball.radius > ai.x && ball.y > ai.y && ball.y < ai.y + paddleHeight && ball.speedX > 0) {
+                ball.speedX = -ball.speedX;
+                const deltaY = ball.y - (ai.y + paddleHeight / 2);
+                ball.speedY = deltaY * 0.15;
+            }
+
+            // Scoring
+            if (ball.x < 0) {
+                ai.score++;
+                if (ai.score >= 5) gameOver('AWAY TEAM');
+                else resetBall();
+            } else if (ball.x > canvas.width) {
+                player.score++;
+                if (player.score >= 5) gameOver('HOME TEAM');
+                else resetBall();
+            }
+
+            // Draw
+            drawField();
+
+            // Draw Paddles
+            ctx.fillStyle = player.color;
+            ctx.fillRect(player.x, player.y, paddleWidth, paddleHeight);
+
+            ctx.fillStyle = ai.color;
+            ctx.fillRect(ai.x, ai.y, paddleWidth, paddleHeight);
+
+            // Draw Ball
+            ctx.fillStyle = ball.color;
+            ctx.beginPath();
+            ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Initial drawing
+        drawField();
+    </script>
+</body>
+
+</html>

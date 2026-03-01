@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pixel Jumper</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: 'Outfit', sans-serif;
+            overflow: hidden;
+        }
+
+        canvas {
+            background: linear-gradient(#1a1a2e, #16213e);
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.4);
+            border-radius: 8px;
+        }
+
+        #overlay {
+            position: absolute;
+            color: #fff;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 40px;
+            border-radius: 20px;
+            border: 2px solid #00f0ff;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 50px;
+            color: #00f0ff;
+            text-shadow: 0 0 10px #00f0ff;
+        }
+
+        p {
+            font-size: 20px;
+            color: #adb5bd;
+        }
+
+        .score-board {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: #fff;
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 0 0 5px #fff;
+            z-index: 5;
+        }
+
+        button {
+            background: #00f0ff;
+            color: #000;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 30px;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+
+        button:hover {
+            background: #fff;
+            box-shadow: 0 0 15px #fff;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="score-board">Score: <span id="scoreVal">0</span></div>
+    <div id="overlay">
+        <h1 id="title">PIXEL JUMPER</h1>
+        <p id="subtitle">Use Left/Right Arrows or A/D to move.</p>
+        <button onclick="startGame()">Play</button>
+    </div>
+    <canvas id="gameCanvas" width="400" height="600"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const overlay = document.getElementById('overlay');
+        const scoreVal = document.getElementById('scoreVal');
+
+        let isPlaying = false;
+        let score = 0;
+        let animationId;
+
+        const player = {
+            x: 200, y: 500, width: 30, height: 30,
+            velocityY: 0, gravity: 0.4, jumpStrength: -10,
+            speed: 6, color: '#ccff00'
+        };
+
+        const keys = {};
+        let platforms = [];
+
+        window.addEventListener('keydown', e => { keys[e.code] = true; });
+        window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+        function createPlatforms() {
+            platforms = [];
+            platforms.push({ x: 0, y: 550, width: 400, height: 20 }); // initial platform
+            for (let i = 0; i < 7; i++) {
+                addPlatform(550 - i * 90);
+            }
+        }
+
+        function addPlatform(yPos) {
+            platforms.push({
+                x: Math.random() * (canvas.width - 80),
+                y: yPos,
+                width: 80, height: 15,
+                color: '#00f0ff'
+            });
+        }
+
+        function startGame() {
+            isPlaying = true;
+            score = 0;
+            scoreVal.innerText = score;
+            player.x = 185;
+            player.y = 400;
+            player.velocityY = 0;
+            createPlatforms();
+            overlay.style.display = 'none';
+            if (animationId) cancelAnimationFrame(animationId);
+            animate();
+        }
+
+        function gameOver() {
+            isPlaying = false;
+            overlay.style.display = 'block';
+            document.getElementById('title').innerText = 'FELL DOWN';
+            document.getElementById('subtitle').innerText = 'Final Score: ' + score;
+        }
+
+        function animate() {
+            if (!isPlaying) return;
+            animationId = requestAnimationFrame(animate);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Move Player Left/Right
+            if ((keys['ArrowLeft'] || keys['KeyA']) && player.x > 0) player.x -= player.speed;
+            if ((keys['ArrowRight'] || keys['KeyD']) && player.x + player.width < canvas.width) player.x += player.speed;
+
+            // Apply Gravity
+            player.velocityY += player.gravity;
+            player.y += player.velocityY;
+
+            // Platform Collision (only when falling)
+            if (player.velocityY > 0) {
+                platforms.forEach(p => {
+                    if (player.x < p.x + p.width && player.x + player.width > p.x &&
+                        player.y + player.height > p.y && player.y + player.height < p.y + p.height + player.velocityY) {
+                        player.velocityY = player.jumpStrength; // Bounce
+                    }
+                });
+            }
+
+            // Move platforms down (Camera moves up)
+            if (player.y < canvas.height / 2) {
+                let diff = (canvas.height / 2) - player.y;
+                player.y = canvas.height / 2;
+                score += Math.floor(diff * 0.1);
+                scoreVal.innerText = score;
+
+                platforms.forEach(p => {
+                    p.y += diff;
+                });
+            }
+
+            // Remove/Add platforms
+            platforms = platforms.filter(p => p.y < canvas.height);
+            while (platforms.length < 7) {
+                addPlatform(platforms[platforms.length - 1].y - Math.random() * 50 - 50);
+            }
+
+            // Death Check
+            if (player.y > canvas.height) gameOver();
+
+            // Draw Platforms
+            platforms.forEach(p => {
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x, p.y, p.width, p.height);
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(p.x, p.y, p.width, 3); // Highlight
+            });
+
+            // Draw Player
+            ctx.fillStyle = player.color;
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+            // eyes
+            ctx.fillStyle = '#000';
+            ctx.fillRect(player.x + 5, player.y + 5, 5, 5);
+            ctx.fillRect(player.x + 20, player.y + 5, 5, 5);
+        }
+    </script>
+</body>
+
+</html>

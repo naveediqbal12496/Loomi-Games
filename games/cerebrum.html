@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cerebrum</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #0f0715;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: 'Outfit', sans-serif;
+            color: white;
+        }
+
+        h1 {
+            color: #00f0ff;
+            text-shadow: 0 0 10px rgba(0, 240, 255, 0.5);
+            margin-bottom: 5px;
+        }
+
+        p {
+            color: #adb5bd;
+            margin-top: 0;
+            margin-bottom: 20px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            perspective: 1000px;
+        }
+
+        .card {
+            width: 80px;
+            height: 80px;
+            background: transparent;
+            cursor: pointer;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.5s;
+        }
+
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 36px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+        }
+
+        .card-back {
+            background: #1c1129;
+            border: 2px solid #9d4edd;
+            transition: box-shadow 0.3s;
+        }
+
+        .card:hover .card-back {
+            box-shadow: 0 0 15px #9d4edd;
+        }
+
+        .card-front {
+            background: #2c1a40;
+            border: 2px solid #00f0ff;
+            transform: rotateY(180deg);
+            color: #00f0ff;
+            text-shadow: 0 0 10px #00f0ff;
+        }
+
+        .matched {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        #overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            display: none;
+        }
+
+        button {
+            background: #ccff00;
+            color: #000;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 30px;
+            cursor: pointer;
+            margin-top: 20px;
+            box-shadow: 0 0 15px #ccff00;
+        }
+
+        button:hover {
+            background: #fff;
+            box-shadow: 0 0 25px #fff;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>CEREBRUM</h1>
+    <p>Moves: <span id="moves">0</span></p>
+    <div class="grid" id="grid"></div>
+    <div id="overlay">
+        <h1 style="color: #ccff00;">Puzzle Solved!</h1>
+        <p>Total Moves: <span id="finalMoves">0</span></p>
+        <button onclick="initGame()">Play Again</button>
+    </div>
+
+    <script>
+        const symbols = ['Δ', 'Ω', 'Ψ', 'Σ', 'Φ', 'Θ', 'Λ', 'Π'];
+        let cards = [...symbols, ...symbols];
+        let flippedCards = [];
+        let matchedPairs = 0;
+        let moves = 0;
+        const grid = document.getElementById('grid');
+        const movesEl = document.getElementById('moves');
+        const overlay = document.getElementById('overlay');
+
+        function initGame() {
+            cards.sort(() => 0.5 - Math.random());
+            grid.innerHTML = '';
+            matchedPairs = 0;
+            moves = 0;
+            movesEl.innerText = moves;
+            flippedCards = [];
+            overlay.style.display = 'none';
+
+            cards.forEach((symbol, index) => {
+                const card = document.createElement('div');
+                card.classList.add('card');
+                card.dataset.symbol = symbol;
+                card.dataset.index = index;
+
+                card.innerHTML = `
+                    <div class="card-face card-back"></div>
+                    <div class="card-face card-front">${symbol}</div>
+                `;
+
+                card.addEventListener('click', flipCard);
+                grid.appendChild(card);
+            });
+        }
+
+        function flipCard() {
+            if (flippedCards.length === 2) return;
+            if (this.classList.contains('flipped')) return;
+
+            this.classList.add('flipped');
+            flippedCards.push(this);
+
+            if (flippedCards.length === 2) {
+                moves++;
+                movesEl.innerText = moves;
+                checkMatch();
+            }
+        }
+
+        function checkMatch() {
+            const [card1, card2] = flippedCards;
+            if (card1.dataset.symbol === card2.dataset.symbol) {
+                setTimeout(() => {
+                    card1.classList.add('matched');
+                    card2.classList.add('matched');
+                    matchedPairs++;
+                    if (matchedPairs === symbols.length) {
+                        document.getElementById('finalMoves').innerText = moves;
+                        overlay.style.display = 'flex';
+                    }
+                }, 500);
+            } else {
+                setTimeout(() => {
+                    card1.classList.remove('flipped');
+                    card2.classList.remove('flipped');
+                }, 1000);
+            }
+            flippedCards = [];
+        }
+
+        initGame();
+    </script>
+</body>
+
+</html>

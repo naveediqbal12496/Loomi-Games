@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Velocity Drift</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: 'Courier New', Courier, monospace;
+            overflow: hidden;
+        }
+
+        canvas {
+            background: #333;
+            box-shadow: 0 0 20px #ff9900;
+            border-left: 5px dashed #fff;
+            border-right: 5px dashed #fff;
+        }
+
+        #overlay {
+            position: absolute;
+            color: #fff;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.8);
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 50px;
+            color: #ff9900;
+            text-shadow: 0 0 10px #ff9900;
+            font-style: italic;
+        }
+
+        p {
+            font-size: 20px;
+            color: #adb5bd;
+        }
+
+        .score-board {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: #fff;
+            font-size: 20px;
+            font-weight: bold;
+            text-shadow: 0 0 5px #000;
+            z-index: 5;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #ff9900;
+        }
+
+        button {
+            background: #ff9900;
+            color: #000;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 30px;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+
+        button:hover {
+            background: #fff;
+            box-shadow: 0 0 15px #fff;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="score-board">Score: <span id="scoreVal">0</span></div>
+    <div id="overlay">
+        <h1 id="title">VELOCITY DRIFT</h1>
+        <p id="subtitle">Left/Right or A/D to Dodge. Space to Shoot.</p>
+        <button onclick="startGame()">Start Engine</button>
+    </div>
+    <canvas id="gameCanvas" width="400" height="600"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const overlay = document.getElementById('overlay');
+        const scoreVal = document.getElementById('scoreVal');
+
+        let isPlaying = false;
+        let score = 0;
+        let animationId;
+        let speed = 5;
+
+        const player = { x: 175, y: 500, width: 40, height: 70, color: '#00f0ff', px: 0 };
+        const keys = {};
+        let obstacles = [];
+        let bullets = [];
+        let lines = [0, 200, 400, 600];
+
+        window.addEventListener('keydown', e => {
+            keys[e.code] = true;
+            if (e.code === 'Space' && isPlaying) shoot();
+        });
+        window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+        function shoot() {
+            bullets.push({
+                x: player.x + player.width / 2 - 3,
+                y: player.y,
+                width: 6,
+                height: 15,
+                color: '#ccff00',
+                speed: 12
+            });
+        }
+
+        function startGame() {
+            isPlaying = true;
+            score = 0;
+            speed = 5;
+            scoreVal.innerText = score;
+            player.x = 180;
+            obstacles = [];
+            bullets = [];
+            overlay.style.display = 'none';
+            if (animationId) cancelAnimationFrame(animationId);
+            animate();
+        }
+
+        function gameOver() {
+            isPlaying = false;
+            overlay.style.display = 'flex';
+            document.getElementById('title').innerText = 'CRASHED!';
+            document.getElementById('subtitle').innerText = 'Final Score: ' + Math.floor(score);
+        }
+
+        function animate() {
+            if (!isPlaying) return;
+            animationId = requestAnimationFrame(animate);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Move lines
+            lines = lines.map(y => {
+                const newY = y + speed;
+                return newY > canvas.height ? -200 : newY;
+            });
+
+            // Draw Road Lines
+            ctx.fillStyle = '#fff';
+            lines.forEach(y => {
+                ctx.fillRect(canvas.width / 2 - 5, y, 10, 100);
+            });
+
+            // Player logic
+            if ((keys['ArrowLeft'] || keys['KeyA']) && player.x > 10) player.x -= 7;
+            if ((keys['ArrowRight'] || keys['KeyD']) && player.x + player.width < canvas.width - 10) player.x += 7;
+
+            // Handle Bullets
+            bullets.forEach((b, bIndex) => {
+                b.y -= b.speed;
+                if (b.y < -20) bullets.splice(bIndex, 1);
+
+                ctx.fillStyle = b.color;
+                ctx.fillRect(b.x, b.y, b.width, b.height);
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = b.color;
+                ctx.shadowBlur = 0; // reset
+            });
+
+            // Obstacles logic
+            if (Math.random() < 0.02 + (speed * 0.001)) {
+                obstacles.push({
+                    x: Math.random() * (canvas.width - 60) + 10,
+                    y: -100,
+                    width: 40 + Math.random() * 30,
+                    height: 40 + Math.random() * 40,
+                    color: Math.random() > 0.5 ? '#ff0055' : '#ff9900',
+                    health: 2 // takes 2 shots to destroy
+                });
+            }
+
+            obstacles.forEach((ob, i) => {
+                ob.y += speed * 0.8;
+                if (ob.y > canvas.height) {
+                    obstacles.splice(i, 1);
+                }
+
+                // Bullet Collision
+                bullets.forEach((b, bIndex) => {
+                    if (b.x < ob.x + ob.width && b.x + b.width > ob.x &&
+                        b.y < ob.y + ob.height && b.y + b.height > ob.y) {
+                        ob.health--;
+                        bullets.splice(bIndex, 1); // remove bullet
+                        ob.color = '#fff'; // flash white on hit
+                        setTimeout(() => { if (obstacles[i]) obstacles[i].color = '#ff0055'; }, 50); // reset color
+                        if (ob.health <= 0) {
+                            obstacles.splice(i, 1); // destroy obstacle
+                            score += 5; // bonus points
+                        }
+                    }
+                });
+
+                // Check again because obstacle might have been destroyed
+                if (!obstacles[i]) return;
+
+                // Collision
+                if (player.x < ob.x + ob.width && player.x + player.width > ob.x &&
+                    player.y < ob.y + ob.height && player.y + player.height > ob.y) {
+                    gameOver();
+                }
+
+                ctx.fillStyle = ob.color;
+                ctx.fillRect(ob.x, ob.y, ob.width, ob.height);
+                ctx.fillStyle = 'rgba(0,0,0,0.3)';
+                ctx.fillRect(ob.x + 5, ob.y + 5, ob.width - 10, ob.height - 10); // inner shadow
+            });
+
+            // Draw Player Car
+            ctx.fillStyle = player.color;
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+            // windshield
+            ctx.fillStyle = '#0a0a1a';
+            ctx.fillRect(player.x + 5, player.y + 15, player.width - 10, 15);
+            // rear window
+            ctx.fillRect(player.x + 5, player.y + 50, player.width - 10, 10);
+            // headlights
+            ctx.fillStyle = '#ccff00';
+            ctx.fillRect(player.x + 5, player.y, 10, 5);
+            ctx.fillRect(player.x + player.width - 15, player.y, 10, 5);
+
+            // Score and difficulty up
+            score += 0.1;
+            scoreVal.innerText = Math.floor(score);
+            if (score % 50 < 0.1) speed += 0.5;
+        }
+    </script>
+</body>
+
+</html>

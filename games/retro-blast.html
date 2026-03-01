@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retro Blast</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #000;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        canvas {
+            background: #0a0a1a;
+            box-shadow: 0 0 20px #00f0ff;
+            max-width: 100%;
+            max-height: 100%;
+        }
+
+        #overlay {
+            position: absolute;
+            color: #ccff00;
+            text-align: center;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 60px;
+            text-shadow: 0 0 15px #ccff00;
+            letter-spacing: 5px;
+        }
+
+        p {
+            font-size: 20px;
+            color: #fff;
+            margin-top: 10px;
+        }
+
+        .score-board {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: #00f0ff;
+            font-size: 24px;
+            font-weight: bold;
+            z-index: 5;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="score-board">Score: <span id="scoreVal">0</span></div>
+    <div id="overlay">
+        <h1 id="title">RETRO BLAST</h1>
+        <p id="subtitle">Click to Start. Use Arrow Keys to move, Space to shoot.</p>
+    </div>
+    <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const overlay = document.getElementById('overlay');
+        const title = document.getElementById('title');
+        const subtitle = document.getElementById('subtitle');
+        const scoreVal = document.getElementById('scoreVal');
+
+        let isPlaying = false;
+        let score = 0;
+        let animationId;
+
+        // Game Objects
+        const player = {
+            x: canvas.width / 2,
+            y: canvas.height - 50,
+            width: 30,
+            height: 30,
+            speed: 5,
+            color: '#00f0ff',
+            dx: 0
+        };
+
+        let bullets = [];
+        let enemies = [];
+        let particles = [];
+
+        // Input tracking
+        const keys = {};
+
+        window.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            if (e.code === 'Space' && isPlaying) {
+                // Shoot
+                bullets.push({
+                    x: player.x,
+                    y: player.y - 15,
+                    radius: 4,
+                    speed: 7,
+                    color: '#ccff00'
+                });
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+        });
+
+        // Start Game
+        window.addEventListener('click', () => {
+            if (!isPlaying) {
+                startGame();
+            }
+        });
+
+        function startGame() {
+            isPlaying = true;
+            score = 0;
+            player.x = canvas.width / 2;
+            bullets = [];
+            enemies = [];
+            particles = [];
+            overlay.style.display = 'none';
+            scoreVal.innerText = score;
+            if (animationId) cancelAnimationFrame(animationId);
+            animate();
+        }
+
+        function gameOver() {
+            isPlaying = false;
+            overlay.style.display = 'block';
+            title.innerText = 'GAME OVER';
+            subtitle.innerText = 'Final Score: ' + score + '\nClick to Restart';
+        }
+
+        function drawPlayer() {
+            ctx.fillStyle = player.color;
+            ctx.beginPath();
+            ctx.moveTo(player.x, player.y - player.height / 2);
+            ctx.lineTo(player.x - player.width / 2, player.y + player.height / 2);
+            ctx.lineTo(player.x + player.width / 2, player.y + player.height / 2);
+            ctx.closePath();
+            ctx.fill();
+
+            // thruster
+            ctx.fillStyle = '#ff00ff';
+            ctx.beginPath();
+            ctx.moveTo(player.x - 5, player.y + player.height / 2);
+            ctx.lineTo(player.x, player.y + player.height / 2 + Math.random() * 15 + 5);
+            ctx.lineTo(player.x + 5, player.y + player.height / 2);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        function spawnEnemy() {
+            if (Math.random() < 0.03 + (score * 0.0001)) {
+                const radius = Math.random() * 15 + 10;
+                enemies.push({
+                    x: Math.random() * (canvas.width - radius * 2) + radius,
+                    y: -radius,
+                    radius: radius,
+                    color: `hsl(${Math.random() * 360}, 70%, 50%)`,
+                    speed: Math.random() * 2 + 1 + (score * 0.01)
+                });
+            }
+        }
+
+        function createParticles(x, y, color) {
+            for (let i = 0; i < 15; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    radius: Math.random() * 3,
+                    color: color,
+                    velocity: {
+                        x: (Math.random() - 0.5) * 5,
+                        y: (Math.random() - 0.5) * 5
+                    },
+                    alpha: 1
+                });
+            }
+        }
+
+        function animate() {
+            if (!isPlaying) return;
+            animationId = requestAnimationFrame(animate);
+
+            // Clear canvas with trail effect
+            ctx.fillStyle = 'rgba(10, 10, 26, 0.3)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Player movement
+            if (keys['ArrowLeft'] && player.x - player.width / 2 > 0) player.x -= player.speed;
+            if (keys['ArrowRight'] && player.x + player.width / 2 < canvas.width) player.x += player.speed;
+
+            drawPlayer();
+
+            // Handle Particles
+            particles.forEach((p, index) => {
+                if (p.alpha <= 0) {
+                    particles.splice(index, 1);
+                } else {
+                    p.x += p.velocity.x;
+                    p.y += p.velocity.y;
+                    p.alpha -= 0.02;
+                    ctx.save();
+                    ctx.globalAlpha = p.alpha;
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            });
+
+            // Handle Bullets
+            bullets.forEach((bullet, index) => {
+                bullet.y -= bullet.speed;
+                ctx.fillStyle = bullet.color;
+                ctx.beginPath();
+                ctx.arc(bullet.x, bullet.y, bullet.radius, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Remove off-screen
+                if (bullet.y < 0) bullets.splice(index, 1);
+            });
+
+            spawnEnemy();
+
+            // Handle Enemies & Collision
+            enemies.forEach((enemy, eIndex) => {
+                enemy.y += enemy.speed;
+
+                ctx.fillStyle = enemy.color;
+                ctx.beginPath();
+                ctx.arc(enemy.x, enemy.y, enemy.radius, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Game Over check
+                const dist = Math.hypot(player.x - enemy.x, player.y - enemy.y);
+                if (dist - enemy.radius - player.height / 2 < 1) {
+                    createParticles(player.x, player.y, player.color);
+                    gameOver();
+                }
+
+                // Remove off-screen
+                if (enemy.y > canvas.height + enemy.radius) {
+                    enemies.splice(eIndex, 1);
+                }
+
+                // Bullet Collision check
+                bullets.forEach((bullet, bIndex) => {
+                    const dist = Math.hypot(bullet.x - enemy.x, bullet.y - enemy.y);
+                    if (dist - enemy.radius - bullet.radius < 1) {
+                        // Hit
+                        createParticles(enemy.x, enemy.y, enemy.color);
+                        score += 10;
+                        scoreVal.innerText = score;
+                        enemies.splice(eIndex, 1);
+                        bullets.splice(bIndex, 1);
+                    }
+                });
+            });
+        }
+    </script>
+</body>
+
+</html>

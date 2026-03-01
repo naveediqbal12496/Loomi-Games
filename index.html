@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Loomi Games | Play Free Online Games Now</title>
+    <meta name="description"
+        content="Discover and play the best free online games, including action, puzzle, and sports on Loomi Games. Start playing instantly without downloads!">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <!-- Ionicons for some quick icons -->
+    <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
+    <script nomodule src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"></script>
+</head>
+
+<body>
+    <header class="navbar">
+        <div class="logo">
+            <span class="logo-icon"><ion-icon name="game-controller-outline"></ion-icon></span>
+            <h1>Loomi Games</h1>
+        </div>
+        <div class="search-bar">
+            <ion-icon name="search-outline" class="search-icon"></ion-icon>
+            <input type="text" placeholder="Search for games..." id="searchInput">
+        </div>
+        <nav class="nav-links">
+            <div class="dropdown">
+                <button class="dropbtn">Categories <ion-icon name="chevron-down-outline"></ion-icon></button>
+                <div class="dropdown-content">
+                    <a href="#action"><ion-icon name="flash-outline"></ion-icon> Action</a>
+                    <a href="#puzzle"><ion-icon name="extension-puzzle-outline"></ion-icon> Puzzle</a>
+                    <a href="#sports"><ion-icon name="football-outline"></ion-icon> Sports</a>
+                </div>
+            </div>
+            <button class="btn btn-primary" id="randomGameBtn"><ion-icon name="dice-outline"></ion-icon> Random
+                Game</button>
+        </nav>
+        <button class="mobile-menu-toggle"><ion-icon name="menu-outline"></ion-icon></button>
+    </header>
+
+    <main>
+        <section class="hero-section">
+            <h2>Welcome to the Next Level of Gaming</h2>
+            <p>Dive into hundreds of premium free-to-play web games.</p>
+        </section>
+
+        <section class="game-grid-container">
+            <div class="masonry-grid" id="gameGrid">
+                <!-- Game cards will be populated here -->
+                <article class="game-card" data-game-url="games/neon-rider.html">
+                    <div class="card-image-wrapper">
+                        <img src="https://images.unsplash.com/photo-1542751371-adc38448a05e?q=80&w=600&auto=format&fit=crop"
+                            alt="First-person perspective of a cyberpunk action-shooter gameplay sequence"
+                            loading="lazy">
+                        <div class="card-overlay">
+                            <button class="play-btn">Play Now</button>
+                        </div>
+                    </div>
+                    <div class="card-info">
+                        <h3>Neon Rider</h3>
+                        <span class="category-tag action-tag">Action</span>
+                    </div>
+                </article>
+
+                <article class="game-card" data-game-url="games/cerebrum.html">
+                    <div class="card-image-wrapper">
+                        <img src="https://images.unsplash.com/photo-1538481199705-c710c4e965fc?q=80&w=600&auto=format&fit=crop"
+                            alt="Abstract cube shapes representing a complex 3D logic puzzle" loading="lazy">
+                        <div class="card-overlay">
+                            <button class="play-btn">Play Now</button>
+                        </div>
+                    </div>
+                    <div class="card-info">
+                        <h3>Cerebrum</h3>
+                        <span class="category-tag puzzle-tag">Puzzle</span>
+                    </div>
+                </article>
+
+                <article class="game-card" data-game-url="games/retro-blast.html">
+                    <div class="card-image-wrapper">
+                        <img src="https://images.unsplash.com/photo-1511512578047-dfb367046420?q=80&w=600&auto=format&fit=crop"
+                            alt="Classic pixelated retro arcade side-scrolling platformer screenshot" loading="lazy">
+                        <div class="card-overlay">
+                            <button class="play-btn">Play Now</button>
+                        </div>
+                    </div>
+                    <div class="card-info">
+                        <h3>Retro Blast</h3>
+                        <span class="category-tag action-tag">Action</span>
+                    </div>
+                </article>
+
+                <article class="game-card" data-game-url="games/super-league.html">
+                    <div class="card-image-wrapper">
+                        <img src="https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&q=80&w=800"
+                            alt="Action soccer gameplay on a brightly lit digital stadium pitch" loading="lazy">
+                        <div class="card-overlay">
+                            <button class="play-btn">Play Now</button>
+                        </div>
+                    </div>
+                    <div class="card-info">
+                        <h3>Super League</h3>
+                        <span class="category-tag sports-tag">Sports</span>
+                    </div>
+                </article>
+
+                <article class="game-card" data-game-url="games/galactic-warfare.html">
+                    <div class="card-image-wrapper">
+                        <img src="https://images.unsplash.com/photo-1550745165-9bc0b252726f?q=80&w=600&auto=format&fit=crop"
+                            alt="Top-down perspective of a futuristic galactic space combat ship" loading="lazy">
+                        <div class="card-overlay">
+                            <button class="play-btn">Play Now</button>
+                        </div>
+                    </div>
+                    <div class="card-info">
+                        <h3>Galactic Warfare</h3>
+                        <span class="category-tag action-tag">Action</span>
+                    </div>
+                </article>
+
+                <article class="game-card" data-game-url="games/pixel-jumper.html">
+                    <div class="card-image-wrapper">
+                        <img src="https://images.unsplash.com/photo-1552820728-8b83bb6b773f?q=80&w=600&auto=format&fit=crop"
+                            alt="2D colorful indie platforming adventure over pixelated lava" loading="lazy">
+                        <div class="card-overlay">
+                            <button class="play-btn">Play Now</button>
+                        </div>
+                    </div>
+                    <div class="card-info">
+                        <h3>Pixel Jumper</h3>
+                        <span class="category-tag action-tag">Action</span>
+                    </div>
+                </article>
+
+                <article class="game-card" data-game-url="games/empire-tactics.html">
+                    <div class="card-image-wrapper">
+                        <img src="https://images.unsplash.com/photo-1493711662062-fa541adb3fc8?q=80&w=600&auto=format&fit=crop"
+                            alt="Hexagonal map indicating a turn-based tactical grand strategy game" loading="lazy">
+                        <div class="card-overlay">
+                            <button class="play-btn">Play Now</button>
+                        </div>
+                    </div>
+                    <div class="card-info">
+                        <h3>Empire Tactics</h3>
+                        <span class="category-tag puzzle-tag">Puzzle</span>
+                    </div>
+                </article>
+
+                <article class="game-card" data-game-url="games/velocity-drift.html">
+                    <div class="card-image-wrapper">
+                        <img src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=600&auto=format&fit=crop"
+                            alt="High speed racing simulator car taking a sharp turn on an asphalt track"
+                            loading="lazy">
+                        <div class="card-overlay">
+                            <button class="play-btn">Play Now</button>
+                        </div>
+                    </div>
+                    <div class="card-info">
+                        <h3>Velocity Drift</h3>
+                        <span class="category-tag sports-tag">Sports</span>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <!-- SEO Content Block -->
+        <section class="about-section">
+            <div class="about-content">
+                <h2>Play Free Online Games on Loomi Games</h2>
+                <p>Welcome to Loomi Games, your ultimate destination for the best free online web games. Whether you're
+                    playing on a desktop, tablet, or mobile phone, we provide a seamless, high-performance gaming
+                    experience with no downloads required.</p>
+
+                <h3>Action Games on Loomi</h3>
+                <p>Dive into heart-pounding adventures with our extensive collection of action games. Experience
+                    high-octane gameplay that pushes your reflexes to the limit.</p>
+
+                <h3>Puzzle & Strategy Games</h3>
+                <p>Exercise your brain with our challenging puzzle games and strategic masterpieces designed to test
+                    your logic and problem-solving skills.</p>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="footer-content">
+            <div class="footer-logo">
+                <ion-icon name="game-controller"></ion-icon> Loomi Games
+            </div>
+            <div class="footer-links">
+                <a href="#terms">Terms</a>
+                <a href="#privacy">Privacy</a>
+                <a href="#developers">Developers</a>
+            </div>
+            <p class="copyright">&copy; 2026 Loomi Games. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- Game Overlay -->
+    <div id="game-container" class="game-overlay">
+        <button id="close-game-btn" class="close-btn"><ion-icon name="close-outline"></ion-icon></button>
+        <div class="iframe-wrapper">
+            <iframe id="game-iframe" src="" frameborder="0" allowfullscreen></iframe>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
